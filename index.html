@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BlueStream IoT - Industrial Analytics Center</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    // This MUST be inside a script tag, not floating in the head
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              500: '#0078d4',
+              600: '#006cc1',
+              700: '#005a9e',
+              900: '#102a45'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Productivity Page Calendar Icon White */
+
+#productivity-date-filter{
+    color-scheme: dark;
+}
+
+#productivity-date-filter::-webkit-calendar-picker-indicator{
+    filter: brightness(0) invert(1);
+    opacity: 1;
+    cursor: pointer;
+}
+    @import url('https://fonts.googleapis.com/css2?family=Segoe+UI:wght@300;400;600;700&family=Roboto+Mono:wght@400;500&display=swap');
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background-color: #f3f2f1; }
+    .mono { font-family: 'Roboto Mono', monospace; }
+    html, body { height: 100vh; overflow: hidden; }
+  </style>
+<style>#dashboard-header[hidden],#dashboard-main[hidden],#fleet-home[hidden]{display:none!important}</style>
+<style>#detail-sidebar{display:none!important}#dashboard-main>section:not(#detail-sidebar){width:100%;min-width:0}#scrollable-table-wrap{overflow-x:auto}</style>
+<style id="detail-dark-theme">
+/* Scoped presentation only: the fleet shadow DOM and data flows are unchanged. */
+#dashboard-header {background:#111e2e;border-color:#293b50;box-shadow:none;gap:12px;flex-wrap:wrap}
+#dashboard-header h1 {color:#e8f1fb;letter-spacing:1px}
+#dashboard-header button {border-radius:6px;white-space:nowrap}
+#dashboard-header button:disabled {opacity:.7;cursor:wait}
+#dashboard-main {background:#080f1b;color:#e8f1fb;color-scheme:dark}
+#dashboard-main .bg-white {background:linear-gradient(145deg,#192b40,#101c2c 75%);box-shadow:none}
+#dashboard-main .border-slate-200,#dashboard-main .border-slate-100 {border-color:#30445c}
+#dashboard-main .text-slate-900,#dashboard-main .text-slate-800 {color:#e8f1fb}
+#dashboard-main .text-slate-600,#dashboard-main .text-slate-500 {color:#c7d9eb}
+#dashboard-main .text-slate-400 {color:#a8bfd5}
+#dashboard-main .text-slate-300 {color:#c7d9eb}
+#dashboard-main .text-brand-500,#dashboard-main .text-brand-600,#dashboard-main .text-brand-700 {color:#53b9f6}
+#dashboard-main .text-emerald-600,#dashboard-main .text-emerald-800 {color:#34d5a1}
+#dashboard-main .text-rose-500 {color:#fb7185}
+#dashboard-main .text-amber-500 {color:#f2b94f}
+#dashboard-main .bg-brand-50,#dashboard-main .bg-brand-100 {background:#173b59}
+#dashboard-main .bg-emerald-50,#dashboard-main .bg-emerald-100 {background:#123d3b}
+#dashboard-main .bg-rose-50 {background:#45283d}
+#dashboard-main .bg-amber-50 {background:#403722}
+#dashboard-main .bg-slate-100 {background:#23364b}
+#dashboard-main .bg-slate-50,#dashboard-main [class~="bg-slate-50/60"] {background:#172b40}
+#dashboard-main tbody tr {background:#101c2c}
+#dashboard-main tbody tr:nth-child(even) {background:#142338}
+#dashboard-main tbody tr:hover {background:#20384f}
+#dashboard-main tbody tr+tr {border-color:#293b50}
+#dashboard-main tbody button:hover {color:#fb7185}
+#dashboard-main footer .bg-brand-100 {background:#0078d4;color:#fff}
+#scrollable-table-wrap {scrollbar-color:#637b94 #142338;scrollbar-width:auto}
+#dashboard-main button:focus-visible,#dashboard-header button:focus-visible {outline:2px solid #53b9f6;outline-offset:3px}
+#dashboard-main canvas {max-width:100%}
+#pdf-modal>.bg-white {background:#142338;border-color:#30445c;color:#e8f1fb;color-scheme:dark}
+#pdf-modal .text-slate-800,#pdf-modal .text-slate-700,#pdf-modal .text-slate-600,#pdf-modal .text-slate-500,#pdf-modal .text-slate-400 {color:#c7d9eb}
+#pdf-modal .text-brand-700 {color:#53b9f6}
+#pdf-modal .bg-slate-50,#pdf-modal .bg-slate-100 {background:#192b40}
+#pdf-modal .border-slate-100,#pdf-modal .border-slate-200 {border-color:#30445c}
+</style>
+</head>
+<body class="min-h-screen flex flex-col h-screen text-slate-700">
+  <div id="fleet-home"></div>
+
+  <header hidden id="dashboard-header" class="bg-brand-900 text-white px-6 py-3.5 flex items-center justify-between border-b border-brand-700 shrink-0 shadow-md">
+    <div class="flex items-center space-x-3">
+      <div class="p-2 bg-brand-500 rounded" onclick="switchView('live')">
+        <i class="ti ti-chart-histogram text-xl text-white cursor-pointer"></i>
+      </div>
+      <div>
+        <h1 class="text-lg font-bold tracking-tight uppercase cursor-pointer" onclick="switchView('live')">BLUESTREAM</h1>
+        <p class="text-xs text-brand-100 opacity-80">SMART WELDING INTELLIGENCE</p>
+      </div>
+    </div>
+    <div class="flex items-center space-x-4">
+<button type="button" onclick="showFleetHome()" class="bg-brand-500 hover:bg-brand-600 text-white px-4 py-2 rounded text-xs font-bold">← HOME</button>
+      <button id="wipe-logs-btn" class="bg-slate-800 hover:bg-slate-900 text-slate-100 border border-slate-900 transition text-xs font-bold px-4 py-2 rounded shadow-sm flex items-center justify-center gap-1" onclick="wipeAllCycleLogs()">
+                <i class="ti ti-trash-x"></i> WIPE LIVE LOGS
+              </button>
+      <div id="firebase-connection" role="status" aria-live="polite" class="flex items-center space-x-2 bg-brand-700/40 px-3 py-1.5 rounded text-xs whitespace-nowrap">
+        <span id="firebase-dot" class="w-2 h-2 bg-amber-400 rounded-full"></span>
+        <span id="firebase-label" class="font-semibold text-brand-50 tracking-wide">FIREBASE: CHECKING</span>
+      </div>
+      <button id="download-report-btn" class="bg-brand-500 hover:bg-brand-600 text-white border border-brand-600 transition text-xs font-bold px-4 py-2 rounded shadow-sm flex items-center justify-center gap-1" onclick="openExportModal()">
+                <i class="ti ti-download"></i> DOWNLOAD PDF
+              </button>
+      <button class="bg-brand-500 hover:bg-brand-600 transition text-white text-xs font-semibold px-4 py-2 rounded shadow flex items-center gap-2" id="manual-refresh-btn" onclick="manualRefresh()" aria-live="polite">
+        <i class="ti ti-refresh"></i> REFRESH NOW
+      </button>
+    </div>
+  </header>
+
+  <main hidden id="dashboard-main" class="flex-1 flex overflow-hidden p-4 gap-4 min-h-0">
+    
+    <section id="detail-sidebar" hidden inert aria-hidden="true" class="w-80 bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between shrink-0 shadow-sm h-full overflow-hidden select-none">
+      <div class="space-y-4 flex-1 flex flex-col overflow-hidden">
+        
+        <div class="shrink-0">
+          <label class="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2">Asset Identification</label>
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <i class="ti ti-binary absolute left-3 top-2.5 text-slate-400 text-sm"></i>
+              <select id="machine-id-input" class="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded focus:border-brand-500 focus:bg-white outline-none font-semibold uppercase appearance-none cursor-pointer" onchange="addMachine()">
+                <option value="WM-001">WM-001</option>
+                <option value="WM-002">WM-002</option>
+                <option value="WM-003">WM-003</option>
+                <option value="WM-004">WM-004</option>
+                <option value="WM-005">WM-005</option>
+                <option value="WM-006">WM-006</option>
+                <option value="WM-007">WM-007</option>
+                <option value="WM-008">WM-008</option>
+                <option value="WM-009">WM-009</option>
+                <option value="WM-010">WM-010</option>
+              </select>
+              <i class="ti ti-chevron-down absolute right-3 top-2.5 text-slate-400 text-sm pointer-events-none"></i>
+            </div>
+            <button class="bg-brand-500 hover:bg-brand-600 transition text-white px-3 py-2 rounded text-sm font-semibold" onclick="addMachine()">
+              Track
+            </button>
+          </div>
+        </div>
+
+        <hr class="border-slate-100 shrink-0" />
+
+        <div class="shrink-0">
+          <label class="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1.5">Workspace Matrix Views</label>
+          <button id="view-live-btn" class="w-full py-2.5 px-3 text-xs font-bold rounded flex items-center gap-2 bg-brand-50 text-brand-700 border border-brand-100 shadow-sm transition" onclick="switchView('live')">
+            <i class="ti ti-device-analytics text-sm"></i> LIVE TELEMETRY MATRIX
+          </button>
+        </div>
+
+        <hr class="border-slate-100 shrink-0" />
+
+        <div id="sidebar-filters" class="flex-1 flex flex-col space-y-3 min-h-0 overflow-hidden">
+          <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0">Analytics Slicers</h3>
+          
+          <div class="bg-slate-50 border border-slate-200/60 p-3 rounded-lg space-y-3 shrink-0">
+            <div>
+              <label class="text-[11px] text-slate-500 font-bold uppercase tracking-wider block mb-1">Custom Lookback Window</label>
+              <div class="relative flex items-center">
+                <input id="custom-hours-input" type="number" min="1" placeholder="Enter hours (e.g. 1, 2, 8)" class="w-full px-3 py-1.5 pr-14 text-xs bg-white border border-slate-200 rounded outline-none font-semibold text-slate-700 focus:border-brand-500 transition" oninput="executeInstantFilter()" />
+                <span class="absolute right-3 text-[10px] font-bold text-slate-400 pointer-events-none uppercase">Hours</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="text-[11px] text-slate-500 font-bold uppercase tracking-wider block mb-1">Specific Shift Date Calendar</label>
+              <input id="date-filter" type="date" class="w-full p-1.5 text-xs bg-white border border-slate-200 rounded outline-none font-semibold text-slate-600 focus:border-brand-500 transition" onchange="executeInstantFilter()" />
+            </div>
+          </div>
+
+          <button class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition text-[11px] font-bold py-2 rounded border border-slate-200 flex items-center justify-center gap-1.5 shrink-0" onclick="resetFilters()">
+            <i class="ti ti-filter-off text-xs"></i> RESET ALL SLICERS
+          </button>
+          
+          <hr class="border-slate-100 shrink-0" />
+        </div>
+
+        <div class="shrink-0 space-y-2 pb-2">
+          <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Field Command Array</h3>
+          <div class="flex flex-col gap-1.5 w-full">
+            <div class="flex gap-1.5 w-full">
+              <button id="hardware-reset-btn" class="flex-1 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition text-[11px] font-bold py-2 rounded shadow-sm flex items-center justify-center gap-1" onclick="triggerHardwareReset()">
+                <i class="ti ti-power"></i> RESET NODE
+              </button>
+              <button id="view-archive-btn" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition text-[11px] font-bold py-2 rounded shadow-sm flex items-center justify-center gap-1" onclick="switchView('archive')">
+                <i class="ti ti-archive"></i> ARCHIVES
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-brand-50 rounded-xl p-3.5 border border-brand-100 shrink-0">
+        <h4 class="text-xs font-bold text-brand-700 uppercase tracking-wide mb-1.5">Operational Insight</h4>
+        <div class="space-y-1 text-xs text-slate-600">
+          <p class="flex justify-between"><span>Target Node:</span> <strong id="insight-node" class="text-brand-700">None</strong></p>
+          <p class="flex justify-between"><span>Processed Cycles:</span> <strong id="insight-cycles" class="mono font-bold">0</strong></p>
+          <p class="flex justify-between"><span>Cumulative Time:</span> <strong id="insight-time" class="mono font-bold text-emerald-600">0s</strong></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="flex-1 flex flex-col gap-4 overflow-hidden min-h-0">
+      
+      <div class="grid grid-cols-2 xl:grid-cols-4 gap-4 shrink-0">
+        <div class="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between shadow-sm">
+          <div>
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Monitored Node ID</p>
+            <h2 id="kpi-id" class="text-2xl font-black text-slate-800 mt-1">N/A</h2>
+          </div>
+          <div class="p-3 bg-brand-50 rounded-lg text-brand-500"><i class="ti ti-cpu text-2xl"></i></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between shadow-sm">
+          <div>
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Live System Status</p>
+            <div class="flex items-center space-x-2 mt-1.5">
+              <span id="kpi-badge-dot" class="w-2.5 h-2.5 bg-slate-400 rounded-full"></span>
+              <h2 id="kpi-status" class="text-xl font-bold uppercase text-slate-500 tracking-wide">Offline</h2>
+            </div>
+          </div>
+          <div id="kpi-status-icon-box" class="p-3 bg-slate-100 rounded-lg text-slate-400"><i class="ti ti-activity text-2xl"></i></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between shadow-sm">
+          <div>
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider" id="kpi-total-title">Total Aggregated Runtime</p>
+            <h2 id="kpi-total-time" class="text-2xl font-black text-emerald-600 mt-1 mono">0s</h2>
+            <p id="kpi-runtime-date" class="text-xs text-slate-400 mt-1 font-semibold" hidden></p>
+          </div>
+          <div class="p-3 bg-emerald-50 rounded-lg text-emerald-600"><i class="ti ti-clock-hour-4 text-2xl"></i></div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between shadow-sm min-w-0">
+          <div class="min-w-0 w-full">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Period Runtime</p>
+              <div class="flex items-center gap-1">
+              <input type="hidden" id="period-runtime-select" value="week">
+              <div id="period-menu-wrap" style="position:relative">
+                <button type="button" id="period-calendar-button" aria-expanded="false" aria-controls="period-mode-menu" class="text-xs rounded border border-slate-200 px-2 py-1" style="background:#142338;color:#dbeafe" onclick="togglePeriodMenu()"><span id="period-mode-label">Weekly</span> <i class="ti ti-chevron-down" aria-hidden="true"></i></button>
+                <div id="period-mode-menu" hidden style="position:absolute;right:0;top:calc(100% + 4px);z-index:1001;width:142px;background:#142338;color:#dbeafe;box-shadow:0 8px 24px #0008" class="rounded border border-slate-200 p-1">
+                  <div class="flex items-center"><button type="button" class="flex-1 text-left text-xs px-2 py-2" onclick="choosePeriodMode('week',false)">Weekly</button><button type="button" aria-label="Choose historical week" class="px-2 py-1" onclick="choosePeriodMode('week',true)"><i class="ti ti-calendar" aria-hidden="true"></i></button></div>
+                  <div class="flex items-center"><button type="button" class="flex-1 text-left text-xs px-2 py-2" onclick="choosePeriodMode('month',false)">Monthly</button><button type="button" aria-label="Choose historical month" class="px-2 py-1" onclick="choosePeriodMode('month',true)"><i class="ti ti-calendar" aria-hidden="true"></i></button></div>
+                </div>
+              </div>
+              </div>
+            </div>
+            <div id="period-calendar-panel" hidden style="display:none;position:fixed;z-index:1000;width:220px;max-height:55vh;overflow:auto;background:#142338;color:#dbeafe;color-scheme:dark;box-shadow:0 8px 24px #0008" class="rounded border border-slate-200 p-2">
+              <div id="period-month-year" class="text-center text-xs font-bold mb-2"></div>
+              <div id="period-month-choice" role="group" aria-label="Select month" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px"></div>
+              <div id="period-week-options" class="flex flex-col gap-1 mt-1"></div>
+              <button type="button" onclick="resetPeriodSelection()" class="text-xs font-bold mt-2 underline">Current Period</button>
+            </div>
+            <h2 id="period-runtime-value" class="text-2xl font-black text-emerald-600 mt-1 mono" aria-live="polite">Loading…</h2>
+            <p id="period-runtime-note" class="text-xs text-slate-400"></p>
+          </div>
+        </div>
+      </div>
+
+      <div id="live-telemetry-view" class="flex-1 flex flex-col gap-4 overflow-hidden min-h-0">
+        <div class="grid grid-cols-2 gap-4 h-52 shrink-0">
+          <div class="bg-white border border-slate-200 rounded-xl p-4 flex flex-col shadow-sm">
+            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Trend Cycle Variance Log</h3>
+            <div class="flex-1 relative"><canvas id="lineChart"></canvas></div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4 flex flex-col shadow-sm">
+            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Performance Duration Profiler</h3>
+            <div class="flex-1 relative"><canvas id="barChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="flex-1 bg-white border border-slate-200 rounded-xl shadow-sm flex flex-col overflow-hidden min-h-0">
+          <div id="scrollable-table-wrap" class="flex-1 overflow-y-auto min-h-0">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 z-10">
+                <tr class="text-slate-400 font-bold uppercase text-[10px] tracking-wider">
+                  <th class="px-6 py-3.5">Asset Track Identifier</th>
+                  <th class="px-6 py-3.5">Execution Cycle Number</th>
+                  <th class="px-6 py-3.5">System Time Window Interval (From - To)</th>
+                  <th class="px-6 py-3.5">Calculated Human Runtime Logs</th>
+                  <th class="px-6 py-3.5 text-right">Delete Cycle</th>
+                </tr>
+              </thead>
+              <tbody id="table-body" class="text-sm divide-y divide-slate-100 text-slate-600 font-medium">
+                <tr>
+                  <td colspan="5" class="text-center py-12 text-slate-400 font-medium">No tracked assets locked. Insert identification key.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <footer class="bg-slate-50 border-t border-slate-200 px-6 py-4 flex items-center justify-between shrink-0 font-bold text-sm text-slate-800 tracking-wide">
+            <span class="px-2.5 py-1 bg-brand-100 text-brand-700 rounded text-xs">Total KPI Summary</span>
+            <span id="summary-total-seconds" class="mono text-emerald-600">0 Seconds (0s)</span>
+          </footer>
+        </div>
+      </div>
+
+      <div id="weekly-archive-view" class="flex-1 bg-white border border-slate-200 rounded-xl shadow-sm flex flex-col overflow-hidden hidden min-h-0">
+        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/60 flex justify-between items-center shrink-0">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wide">Stored 7-Day Performance Batches</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Historical summaries compiled and cleared automatically every week</p>
+          </div>
+          <i class="ti ti-archive-lock text-xl text-brand-500"></i>
+        </div>
+        <div class="flex-1 overflow-y-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 z-10">
+              <tr class="text-slate-400 font-bold uppercase text-[10px] tracking-wider">
+                <th class="px-6 py-3.5">Asset Ref</th>
+                <th class="px-6 py-3.5">7-Day Weekday Boundary Span</th>
+                <th class="px-6 py-3.5 text-center">Cycle Volume</th>
+                <th class="px-6 py-3.5">Total Stored Duration</th>
+                <th class="px-6 py-3.5 text-right">Archive Status</th>
+              </tr>
+            </thead>
+            <tbody id="archive-table-body" class="text-sm divide-y divide-slate-100 text-slate-600 font-medium">
+              <tr>
+                <td colspan="5" class="text-center py-12 text-slate-400">No consolidated weekly archives found on cloud node tree path.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+
+  <section id="productivity-page" class="hidden fixed inset-0 z-40 bg-[#14285c] text-white overflow-hidden select-none">
+    <div class="max-w-7xl mx-auto px-6 py-4 h-screen flex flex-col">
+      <div class="flex items-center justify-between border-b border-blue-400/50 pb-3 shrink-0">
+        <div>
+          <h2 class="text-2xl font-black tracking-wide uppercase">Productivity Analytics</h2>
+          <p id="productivity-page-subtitle" class="text-xs text-blue-100 mt-1">WM-001 productivity overview</p>
+        </div>
+        <button class="text-blue-200 hover:text-white text-4xl leading-none" onclick="closeProductivityPage()">×</button>
+      </div>
+
+      <div class="mt-5 bg-[#172d66] border border-blue-500 rounded-2xl p-5 grid grid-cols-2 gap-6 shrink-0">
+        <div>
+          <label class="block text-[11px] font-black uppercase text-blue-200 mb-2">Filter by Date</label>
+          <input id="productivity-date-filter" type="date" class="w-full h-12 rounded-lg bg-[#0d1a35] border border-blue-500 px-4 text-base font-bold text-white outline-none" onchange="renderProductivityPage()" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-black uppercase text-blue-200 mb-2">Daily Capacity</label>
+          <div class="w-full h-12 rounded-lg bg-[#0d1a35] border border-blue-500 px-4 text-base font-bold text-white flex items-center">24 Hours (Full Day)</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-6 mt-6 shrink-0">
+        <div class="bg-white text-slate-900 rounded-3xl h-[205px] p-7 flex flex-col items-center justify-center">
+          <p class="text-xs font-black tracking-widest uppercase text-slate-400 mb-4">Efficiency Rate</p>
+          <h3 id="prod-page-efficiency" class="text-7xl font-black text-blue-900 leading-none">0%</h3>
+        </div>
+        <div class="bg-white text-slate-900 rounded-3xl h-[205px] p-7 flex flex-col items-center justify-center">
+          <p class="text-xs font-black tracking-widest uppercase text-slate-400 mb-4">Total Runtime</p>
+          <h3 id="prod-page-runtime" class="text-5xl font-black text-slate-800 text-center leading-tight whitespace-pre-line">0s</h3>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-4 gap-5 mt-6 shrink-0">
+        <div class="bg-white text-slate-900 rounded-2xl p-5 h-[130px]">
+          <p class="text-xs font-black uppercase text-slate-400">Machine</p>
+          <h4 id="prod-page-machine" class="text-3xl font-black text-blue-800 mt-3">WM-001</h4>
+        </div>
+        <div class="bg-white text-slate-900 rounded-2xl p-5 h-[130px]">
+          <p class="text-xs font-black uppercase text-slate-400">Cycles</p>
+          <h4 id="prod-page-cycles" class="text-3xl font-black mt-3 mono">0</h4>
+        </div>
+        <div class="bg-white text-slate-900 rounded-2xl p-5 h-[130px]">
+          <p class="text-xs font-black uppercase text-slate-400">Average Cycle</p>
+          <h4 id="prod-page-average" class="text-2xl font-black mt-3 mono leading-tight">0s</h4>
+        </div>
+        <div class="bg-white text-slate-900 rounded-2xl p-5 h-[130px]">
+          <p class="text-xs font-black uppercase text-slate-400">Status</p>
+          <h4 id="prod-page-status" class="text-3xl font-black mt-3 text-amber-500">IDLE</h4>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="productivity-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 hidden select-none">
+    <div class="bg-white border border-slate-200 rounded-2xl w-[760px] max-w-[92vw] max-h-[86vh] shadow-2xl flex flex-col overflow-hidden">
+      <div class="bg-brand-900 text-white px-6 py-4 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="p-2 bg-emerald-500/20 rounded-lg text-emerald-300"><i class="ti ti-chart-arcs text-2xl"></i></div>
+          <div>
+            <h3 class="font-black text-base uppercase tracking-wide">Productivity</h3>
+            <p id="productivity-modal-subtitle" class="text-xs text-brand-100 opacity-80">Machine productivity summary</p>
+          </div>
+        </div>
+        <button class="text-brand-100 hover:text-white transition text-xl" onclick="closeProductivityModal()">✕</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5">
+        <div class="grid grid-cols-4 gap-3">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Machine</p>
+            <h4 id="prod-machine" class="text-xl font-black text-brand-700 mt-1">WM-001</h4>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Cycles</p>
+            <h4 id="prod-cycles" class="text-xl font-black text-slate-800 mt-1 mono">0</h4>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Runtime</p>
+            <h4 id="prod-runtime" class="text-xl font-black text-emerald-600 mt-1 mono">0s</h4>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Average</p>
+            <h4 id="prod-average" class="text-xl font-black text-indigo-600 mt-1 mono">0s</h4>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Current Status</h4>
+            <div class="flex items-center gap-3">
+              <span id="prod-status-dot" class="w-3 h-3 bg-amber-500 rounded-full"></span>
+              <span id="prod-status" class="text-2xl font-black uppercase text-amber-500">IDLE</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-3">RUNNING appears only during actual trigger activity.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Latest Cycle</h4>
+            <p class="text-sm text-slate-500">Duration</p>
+            <h4 id="prod-latest" class="text-2xl font-black text-slate-800 mono">0s</h4>
+            <p id="prod-latest-window" class="text-xs text-brand-600 font-semibold mono mt-2">No cycle recorded</p>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+            <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Recent Productivity Logs</h4>
+            <span id="prod-log-count" class="text-[11px] font-bold bg-brand-100 text-brand-700 px-2 py-1 rounded">0 Logs</span>
+          </div>
+          <div class="max-h-52 overflow-y-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="sticky top-0 bg-white text-[10px] uppercase tracking-wider text-slate-400 border-b">
+                <tr>
+                  <th class="px-4 py-2">Cycle</th>
+                  <th class="px-4 py-2">Time Window</th>
+                  <th class="px-4 py-2 text-right">Duration</th>
+                </tr>
+              </thead>
+              <tbody id="prod-recent-table" class="divide-y divide-slate-100">
+                <tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">No logs available</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border-t border-slate-200 px-6 py-4 flex justify-end gap-2 shrink-0">
+        <button class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-4 py-2 rounded uppercase" onclick="closeProductivityModal()">Close</button>
+        <button class="bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold px-4 py-2 rounded uppercase" onclick="refreshDashboard(); updateProductivityModal();">Refresh Productivity</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pdf-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 hidden select-none">
+    <div class="bg-white border border-slate-200 rounded-xl w-[500px] shadow-2xl p-6 flex flex-col space-y-4">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <div class="flex items-center space-x-2 text-brand-700">
+          <i class="ti ti-file-export text-xl"></i>
+          <h3 class="font-bold text-slate-800 text-sm uppercase tracking-wide">PDF Export Wizard</h3>
+        </div>
+        <button class="text-slate-400 hover:text-slate-600 transition" onclick="closeExportModal()">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="font-bold text-slate-500 uppercase tracking-wide block mb-1">Select Export Scope Filter</label>
+          <select id="modal-report-scope" class="w-full p-2 border border-slate-200 rounded font-semibold text-slate-700 bg-slate-50 outline-none focus:border-brand-500" onchange="toggleModalDatePicker()">
+            <option value="selected">Current Dashboard Date / Logs</option>
+            <option value="today">Today's Logs</option>
+            <option value="date-wise">Date Wise Logs (Choose Custom Date)</option>
+            <option value="weeks">Historical 7-Day Compiled Weeks</option>
+          </select>
+        </div>
+
+        <div id="modal-date-picker-row" class="hidden">
+          <label class="font-bold text-slate-500 uppercase tracking-wide block mb-1">Target Compilation Date</label>
+          <input id="modal-target-date" type="date" class="w-full p-2 border border-slate-200 rounded font-semibold bg-slate-50 outline-none focus:border-brand-500 text-slate-600" />
+        </div>
+      </div>
+
+      <div class="flex space-x-2 pt-2 border-t border-slate-100 text-xs font-bold">
+        <button class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 py-2.5 rounded transition uppercase tracking-wider" onclick="closeExportModal()">Cancel</button>
+        <button class="flex-1 bg-brand-500 hover:bg-brand-600 text-white py-2.5 rounded shadow transition uppercase tracking-wider flex items-center justify-center gap-1" onclick="executePDFGeneration()">
+          <i class="ti ti-file-text"></i> Generate Report
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let fleetHomeActive = true;
+    const DAILY_CAPACITY_SECONDS = 24 * 60 * 60;
+    function dailyProductivity(seconds, machines = 1) { return Math.max(0, Math.min(100, Number(seconds) / (DAILY_CAPACITY_SECONDS * machines) * 100)); }
+    function productionDate(value = Date.now()) { const d = new Date(value); return Number.isFinite(d.getTime()) ? new Date(d.getTime() + 330 * 60000).toISOString().slice(0,10) : ""; }
+    let currentTrackedMachine = localStorage.getItem('activeMachineID') || "WM-001";
+    let cachedHistoryList = []; 
+    let cachedArchiveList = [];
+    let currentDashboardViewMode = "live";
+    let localTimestampMap = JSON.parse(localStorage.getItem('localTimestampMap')) || {};
+    let lineChart, barChart;
+    let previousHistoryLength = 0; 
+    let eventSourceInstance = null;
+    const FIREBASE_BASE_URL = 'https://machine-productivity-default-rtdb.firebaseio.com';
+    const RUNNING_STALE_MS = 8000;
+    let activeFirebaseMachinePath = `machines/${currentTrackedMachine}`;
+    let streamPath = null;
+    let liveStreamRevision = 0;
+    let liveStreamState = null;
+    let liveStreamConnected = false;
+    function statusFromData(data, now = Date.now()) {
+      if (!data) return 'OFFLINE';
+      const status = String(data.status || data.liveStatus || '').toUpperCase();
+      const running = data.isRunning === true || String(data.isRunning).toLowerCase() === 'true';
+      let updated = Number(data.lastUpdated || data.updatedAt || data.live?.lastUpdated || 0);
+      if (updated > 0 && updated < 1e12) updated *= 1000;
+      if (!Number.isFinite(updated) || updated <= 1e12 || now - updated > RUNNING_STALE_MS || updated - now > RUNNING_STALE_MS || status === 'OFFLINE') return 'OFFLINE';
+      return status === 'RUNNING' && running ? 'RUNNING' : 'IDLE';
+    }
+    function paintStreamStatus() {
+      if (!liveStreamState) return;
+      updateLiveMetricsStrip(statusFromData(liveStreamState));
+      if (!document.getElementById('productivity-page').classList.contains('hidden')) renderProductivityPage();
+    }
+    let refreshSequence = 0;
+    let appliedSequence = 0; // supports both /WM-001 and /machines/WM-001
+
+    const chartOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#30445c' }, border: { color: '#496078' }, ticks: { color: '#c7d9eb', font: { family: 'Segoe UI' } } },
+        x: { grid: { display: false }, border: { color: '#496078' }, ticks: { color: '#c7d9eb', font: { family: 'Segoe UI' } } }
+      }
+    };
+
+    lineChart = new Chart(document.getElementById('lineChart').getContext('2d'), {
+      type: 'line',
+      data: { labels: [], datasets: [{ data: [], borderColor: '#20a9f5', backgroundColor: 'rgba(32,169,245,0.15)', tension: 0.2, fill: true, borderWidth: 2.5, pointRadius: 4 }] },
+      options: chartOptions
+    });
+
+    barChart = new Chart(document.getElementById('barChart').getContext('2d'), {
+      type: 'bar',
+      data: { labels: [], datasets: [{ data: [], backgroundColor: '#159ce5', borderRadius: 4, barThickness: 18 }] },
+      options: chartOptions
+    });
+
+    if (currentTrackedMachine) {
+      document.getElementById('machine-id-input').value = currentTrackedMachine;
+    }
+
+    function switchView(targetMode) {
+      currentDashboardViewMode = targetMode;
+      renderRuntimeDate();
+      const liveViewEl = document.getElementById('live-telemetry-view');
+      const archiveViewEl = document.getElementById('weekly-archive-view');
+      const liveBtn = document.getElementById('view-live-btn');
+      const archiveBtn = document.getElementById('view-archive-btn');
+      const filtersContainer = document.getElementById('sidebar-filters');
+      const kpiTitleEl = document.getElementById('kpi-total-title');
+
+      if (targetMode === 'live') {
+        liveViewEl.classList.remove('hidden');
+        archiveViewEl.classList.add('hidden');
+        filtersContainer.classList.remove('hidden');
+        kpiTitleEl.innerText = "Total Aggregated Runtime";
+        liveBtn.className = "w-full py-2 px-3 text-xs font-bold rounded flex items-center gap-2 bg-brand-50 text-brand-700 border border-brand-100 shadow-sm transition";
+        archiveBtn.className = "flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition text-[11px] font-bold py-2 rounded shadow-sm flex items-center justify-center gap-1";
+        executeInstantFilter();
+      } else {
+        liveViewEl.classList.add('hidden');
+        archiveViewEl.classList.remove('hidden');
+        filtersContainer.classList.add('hidden');
+        kpiTitleEl.innerText = "All-Time Archived Volume";
+        archiveBtn.className = "flex-1 bg-brand-50 text-brand-700 border border-brand-200 transition text-[11px] font-bold py-2 rounded shadow-sm flex items-center justify-center gap-1";
+        liveBtn.className = "w-full py-2 px-3 text-xs font-bold rounded flex items-center gap-2 bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200 transition";
+        renderArchivedViewUI();
+      }
+    }
+
+    function convertSecondsToHumanTime(totalSeconds) {
+      totalSeconds = Number(totalSeconds || 0);
+      if (totalSeconds === 0) return "0 Seconds";
+      if (totalSeconds < 60) return totalSeconds.toFixed(3).replace(/\.?0+$/, '') + " Seconds";
+      let minutes = Math.floor(totalSeconds / 60);
+      let seconds = Math.round(totalSeconds % 60);
+      if (minutes < 60) {
+        return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes} Minutes`;
+      }
+      let hours = Math.floor(minutes / 60);
+      minutes = minutes % 60;
+      return `${hours}h ${minutes}m`;
+    }
+
+    let periodRuntimeReady = false;
+    let periodRuntimeStale = false;
+    let periodSelectedDate = null;
+    function periodWeekChoices(month, today) {
+      const [y,m] = month.split('-').map(Number);
+      const first = new Date(Date.UTC(y,m-1,1));
+      const last = new Date(Date.UTC(y,m,0)).getUTCDate();
+      const choices = [];
+      for(let day=1; day<=last;) {
+        const date = new Date(Date.UTC(y,m-1,day));
+        const anchor = date.toISOString().slice(0,10);
+        if(anchor > today) break;
+        const monday = day - (date.getUTCDay()+6)%7;
+        const start = new Date(Date.UTC(y,m-1,monday));
+        const end = new Date(Date.UTC(y,m-1,monday+6));
+        choices.push({anchor,start,end});
+        day = monday+7;
+      }
+      return choices;
+    }
+    function showPeriodWeeks() {
+      const list = document.getElementById('period-week-options');
+      const month = document.getElementById('period-month-choice').dataset.month;
+      list.replaceChildren();
+      if(document.getElementById('period-runtime-select').value === 'month') return;
+      const label = d => d.toLocaleDateString('en-IN',{timeZone:'UTC',day:'numeric',month:'short'});
+      periodWeekChoices(month,productionDate()).forEach((week,i)=>{
+        const button=document.createElement('button');
+        button.type='button'; button.className='text-left text-xs rounded px-2 py-2 hover:bg-slate-700';
+        button.textContent=`Week ${i+1} · ${label(week.start)} – ${label(week.end)}`;
+        button.onclick=()=>applyPeriodSelection(week.anchor);
+        list.append(button);
+      });
+    }
+    function togglePeriodMenu(force) {
+      const menu=document.getElementById('period-mode-menu');
+      const open=typeof force==='boolean'?force:menu.hidden;
+      if(open)togglePeriodCalendar(false);
+      menu.hidden=!open;
+      document.getElementById('period-calendar-button').setAttribute('aria-expanded',String(open));
+    }
+    function choosePeriodMode(mode, historical) {
+      const input=document.getElementById('period-runtime-select');
+      const changed=input.value!==mode;
+      input.value=mode;
+      document.getElementById('period-mode-label').textContent=mode==='week'?'Weekly':'Monthly';
+      togglePeriodMenu(false);
+      if(changed||!historical)resetPeriodSelection();
+      if(historical)togglePeriodCalendar(true);
+      else document.getElementById('period-calendar-button').focus();
+    }
+    document.getElementById('period-menu-wrap').addEventListener('keydown',event=>{if(event.key==='Escape'){togglePeriodMenu(false);document.getElementById('period-calendar-button').focus();}});
+    document.addEventListener('click',event=>{if(!document.getElementById('period-menu-wrap').contains(event.target))togglePeriodMenu(false);});
+    function togglePeriodCalendar(force) {
+      const panel=document.getElementById('period-calendar-panel');
+      const button=document.getElementById('period-calendar-button');
+      const open=typeof force==='boolean'?force:panel.hidden;
+      panel.hidden=!open; panel.style.display=open?'block':'none';
+      if(!open)return;
+      const monthly=document.getElementById('period-runtime-select').value==='month';
+      const select=document.getElementById('period-month-choice');
+      const today=productionDate();
+      const [y,m]=today.split('-').map(Number);
+      const selected = (periodSelectedDate || today).slice(0,7);
+      select.dataset.month = selected.startsWith(String(y)+'-') ? selected : today.slice(0,7);
+      document.getElementById('period-month-year').textContent = String(y);
+      select.replaceChildren();
+      for(let month=1;month<=12;month++){
+        const key=`${y}-${String(month).padStart(2,'0')}`;
+        const choice=document.createElement('button');
+        choice.type='button';
+        choice.className='text-xs rounded py-2 text-center';
+        choice.textContent=new Date(Date.UTC(y,month-1,1)).toLocaleDateString('en-IN',{timeZone:'UTC',month:'short'});
+        choice.dataset.month=key;
+        choice.disabled=month>m;
+        choice.style.opacity=choice.disabled?'0.4':'1';
+        choice.setAttribute('aria-label',`${choice.textContent} ${y}`);
+        choice.onclick=()=>{
+          select.dataset.month=key;
+          if(monthly){if(key===today.slice(0,7))resetPeriodSelection();else applyPeriodSelection(key+'-01');return;}
+          paintMonthChoices();showPeriodWeeks();
+        };
+        select.append(choice);
+      }
+      function paintMonthChoices(){
+        for(const choice of select.children){
+          const active=choice.dataset.month===select.dataset.month;
+          choice.setAttribute('aria-pressed',String(active));
+          choice.style.background=active?'#1979c5':'#1c3046';
+          choice.style.color='#e8f1fb';
+        }
+      }
+      paintMonthChoices();showPeriodWeeks();
+      const rect=button.getBoundingClientRect();
+      panel.style.left=Math.max(8,Math.min(rect.right-panel.offsetWidth,innerWidth-panel.offsetWidth-8))+'px';
+      panel.style.top=Math.max(8,Math.min(rect.bottom+4,innerHeight-panel.offsetHeight-8))+'px';
+      select.querySelector('button[aria-pressed="true"]')?.focus();
+    }
+    function resetPeriodSelection() {
+      periodSelectedDate=null; togglePeriodCalendar(false); renderPeriodRuntime();
+    }
+    function applyPeriodSelection(date) {
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>productionDate())return;
+      periodSelectedDate=date; togglePeriodCalendar(false); renderPeriodRuntime();
+      document.getElementById('period-calendar-button').focus();
+    }
+    document.getElementById('period-calendar-panel').addEventListener('keydown',event=>{if(event.key==='Escape'){togglePeriodCalendar(false);document.getElementById('period-calendar-button').focus();}});
+    document.addEventListener('click',event=>{const panel=document.getElementById('period-calendar-panel');if(!panel.hidden&&!panel.contains(event.target)&&!document.getElementById('period-menu-wrap').contains(event.target))togglePeriodCalendar(false);});
+    window.addEventListener('resize',()=>{togglePeriodMenu(false);togglePeriodCalendar(false);});
+    function periodRuntimeTotal(logs, period, now = Date.now(), selectedDate = null) {
+      const offset = 330 * 60000;
+      const local = selectedDate ? new Date(selectedDate + "T00:00:00Z") : new Date(now + offset);
+      const y = local.getUTCFullYear(), m = local.getUTCMonth(), d = local.getUTCDate();
+      const monday = d - (local.getUTCDay() + 6) % 7;
+      const start = (period === 'month' ? Date.UTC(y,m,1) : Date.UTC(y,m,monday)) - offset;
+      const end = (period === 'month' ? Date.UTC(y,m+1,1) : Date.UTC(y,m,monday+7)) - offset;
+      const total = logs.reduce((sum, log) => {
+        const ts = Number(log.timestamp), duration = Number(log.duration);
+        return Number.isFinite(ts) && ts >= start && ts < end && ts <= now && Number.isFinite(duration) && duration > 0 ? sum + duration : sum;
+      }, 0);
+      return {total,start,end};
+    }
+    function renderPeriodRuntime() {
+      const value = document.getElementById('period-runtime-value');
+      const note = document.getElementById('period-runtime-note');
+      if (!periodRuntimeReady) { value.textContent = periodRuntimeStale ? 'Unavailable' : 'Loading…'; note.textContent = ''; return; }
+      const period = document.getElementById('period-runtime-select').value;
+      const {total,start,end} = periodRuntimeTotal(cachedHistoryList,period,Date.now(),periodSelectedDate);
+      const ms = Math.round(total * 1000), h = Math.floor(ms/3600000), m = Math.floor(ms/60000)%60, sec = (ms%60000)/1000;
+      value.textContent = h || m ? `${h}h ${m}m ${sec}s` : `${sec} Seconds`;
+      const label = t => new Date(t).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric'});
+      note.textContent = `${label(start)} – ${label(end-1)} · IST` + (periodRuntimeStale ? ' · Last saved read' : '') + (cachedArchiveList.length ? ' · Live logs only; archives excluded' : '') + (periodSelectedDate ? ' · Historical' : ' · Current');
+    }
+
+    function buildTimeIntervalString(endTimestamp, durationSeconds, startTimestampFromLog = null) {
+      const safeEnd = Number(endTimestamp) || Date.now();
+      const durationInMs = Number(durationSeconds || 0) * 1000;
+      const safeStart = Number(startTimestampFromLog) || (safeEnd - durationInMs);
+      const options = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true };
+      return `${new Date(safeStart).toLocaleTimeString([], options)} - ${new Date(safeEnd).toLocaleTimeString([], options)}`;
+    }
+
+    function addMachine() {
+      const input = document.getElementById('machine-id-input');
+      const id = input.value.trim().toUpperCase();
+      if (!id) return;
+      if (id !== currentTrackedMachine) { cachedHistoryList = []; cachedArchiveList = []; renderEmptyUI(); updateLiveMetricsStrip("Offline"); }
+      currentTrackedMachine = id;
+      localStorage.setItem('activeMachineID', id);
+      activeFirebaseMachinePath = `machines/${id}`;
+      setupInstantWebSocketListener(); 
+      refreshDashboard();
+    }
+
+    function wipeAllCycleLogs() {
+      if (!currentTrackedMachine) return;
+      if (!confirm("Wipe ALL recorded live cycles from this machine?")) return;
+
+      const targetURL = `${FIREBASE_BASE_URL}/${activeFirebaseMachinePath}/logs.json`;
+      fetch(targetURL, { method: 'DELETE' })
+        .then(() => {
+          localStorage.removeItem('localTimestampMap');
+          localTimestampMap = {};
+          refreshDashboard();
+        })
+        .catch(err => console.error("Error wiping cloud logs:", err));
+    }
+
+    function deleteSingleCycle(firebaseKey) {
+      if (!currentTrackedMachine) return;
+      if (!confirm("Remove this specific execution cycle line?")) return;
+
+      const rowTargetURL = `${FIREBASE_BASE_URL}/${activeFirebaseMachinePath}/logs/${firebaseKey}.json`;
+      fetch(rowTargetURL, { method: 'DELETE' })
+        .then(() => {
+          delete localTimestampMap[firebaseKey];
+          localStorage.setItem('localTimestampMap', JSON.stringify(localTimestampMap));
+          refreshDashboard();
+        })
+        .catch(err => console.error("Error executing row delete:", err));
+    }
+
+    function setupInstantWebSocketListener() {
+      if (!currentTrackedMachine) return;
+      if (eventSourceInstance && streamPath === activeFirebaseMachinePath) return;
+      if (eventSourceInstance) eventSourceInstance.close();
+      streamPath = activeFirebaseMachinePath;
+      liveStreamState = null;
+      liveStreamConnected = false;
+      liveStreamRevision++;
+      const path = streamPath;
+      const source = new EventSource(`${FIREBASE_BASE_URL}/${path}.json`);
+      eventSourceInstance = source;
+      const fields = ['status', 'liveStatus', 'isRunning', 'lastUpdated', 'updatedAt', 'live'];
+      function receive(e) {
+        if (source !== eventSourceInstance || path !== activeFirebaseMachinePath) return;
+        try {
+          const event = JSON.parse(e.data);
+          const next = {...(liveStreamState || {})};
+          let changed = false;
+          if (event.path === '/') {
+            for (const field of fields) {
+              if (event.data && Object.prototype.hasOwnProperty.call(event.data, field)) {
+                next[field] = event.data[field]; changed = true;
+              } else if (e.type === 'put') { delete next[field]; changed = true; }
+            }
+          } else {
+            const field = event.path.slice(1);
+            if (fields.includes(field)) { next[field] = event.data; changed = true; } else if (field === 'live/lastUpdated') { next.live = {...(next.live || {}), lastUpdated: event.data}; changed = true; }
+          }
+          if (!changed) return;
+          liveStreamState = next;
+          liveStreamConnected = true;
+          liveStreamRevision++;
+          paintStreamStatus();
+        } catch (error) { console.error('Live status stream:', error); }
+      }
+      source.addEventListener('put', receive);
+      source.addEventListener('patch', receive);
+      source.onerror = () => { if (source === eventSourceInstance) liveStreamConnected = false; };
+    }
+
+    function evaluateWeeklyArchiveRollup(historyObjects) {
+      const oneWeekInMs = 7 * 24 * 60 * 60 * 1000; 
+      const now = Date.now();
+      
+      let oldCycles = historyObjects.filter(item => (now - item.timestamp >= oneWeekInMs));
+      if (oldCycles.length === 0) return; 
+
+      let cumulativeArchiveDuration = oldCycles.reduce((sum, item) => sum + (item.duration || 0), 0);
+      const weekdays = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+      
+      let firstTimestamp = oldCycles[0].timestamp;
+      let lastTimestamp = oldCycles[oldCycles.length - 1].timestamp;
+      const startInfo = `${weekdays[new Date(firstTimestamp).getDay()]} (${new Date(firstTimestamp).toLocaleDateString()})`;
+      const endInfo = `${weekdays[new Date(lastTimestamp).getDay()]} (${new Date(lastTimestamp).toLocaleDateString()})`;
+
+      const archivePayload = {
+        machineID: currentTrackedMachine,
+        archivedAt: now,
+        dateRange: `${startInfo} to ${endInfo}`,
+        totalDurationSeconds: cumulativeArchiveDuration,
+        humanReadableTime: convertSecondsToHumanTime(cumulativeArchiveDuration),
+        cycleCount: oldCycles.length
+      };
+
+      const archiveURL = `${FIREBASE_BASE_URL}/${activeFirebaseMachinePath}/weeklyArchives.json`;
+      fetch(archiveURL, { method: 'POST', body: JSON.stringify(archivePayload) })
+        .then(() => {
+          oldCycles.forEach(item => {
+            fetch(`${FIREBASE_BASE_URL}/${activeFirebaseMachinePath}/logs/${item.firebaseKey}.json`, { method: 'DELETE' })
+              .then(() => {
+                delete localTimestampMap[item.firebaseKey];
+                localStorage.setItem('localTimestampMap', JSON.stringify(localTimestampMap));
+              });
+          });
+          setTimeout(refreshDashboard, 1500);
+        })
+        .catch(err => console.error("Critical archival bridge error:", err));
+    }
+
+    function triggerHardwareReset() {
+      if (!currentTrackedMachine) return;
+      const btn = document.getElementById('hardware-reset-btn');
+      btn.innerText = "RESETTING...";
+      btn.disabled = true;
+
+      const resetURL = `https://machine-productivity-default-rtdb.firebaseio.com/resetTrigger.json`;
+      fetch(resetURL, { method: 'PUT', body: "true" })
+        .then(() => {
+          alert(`Reboot command transmitted successfully.`);
+          setTimeout(() => {
+            btn.innerHTML = `<i class="ti ti-power"></i> RESET CORE`;
+            btn.disabled = false;
+          }, 3000);
+        })
+        .catch(err => {
+          btn.innerHTML = `<i class="ti ti-power"></i> RESET CORE`;
+          btn.disabled = false;
+        });
+    }
+
+    function resetFilters() {
+      document.getElementById('custom-hours-input').value = "";
+      document.getElementById('date-filter').value = "";
+      executeInstantFilter();
+    }
+
+    async function fetchJsonSafe(url) {
+      const res = await fetch(url, {cache:'no-store', signal:AbortSignal.timeout(5000)});
+      if (!res.ok) throw new Error('Firebase HTTP '+res.status);
+      return await res.json();
+    }
+    let detailRequest = null;
+    function refreshDashboard() {
+      if (fleetHomeActive || !currentTrackedMachine) return Promise.resolve(false);
+      const machine = currentTrackedMachine;
+      if (detailRequest?.machine === machine) return detailRequest.promise;
+      const request = {machine};
+      detailRequest = request;
+      request.promise = refreshDashboardData().catch(error => {
+        if (!fleetHomeActive && currentTrackedMachine === machine && detailRequest === request) {
+          window.paintFirebase?.('UNAVAILABLE', 'Machine data read failed; last retrieved records retained. '+error.message);
+          periodRuntimeStale = true; renderPeriodRuntime();
+        }
+        return false;
+      }).finally(() => { if (detailRequest === request) detailRequest = null; });
+      return request.promise;
+    }
+    async function refreshDashboardData() {
+      const selectedMachine = (currentTrackedMachine || "WM-001").toString().trim().toUpperCase();
+
+      // Supports both Firebase structures:
+      // 1) /machines/WM-001/...
+      // 2) /WM-001/...
+      const sequence = ++refreshSequence;
+      const statusRevisionAtStart = liveStreamRevision;
+      let path = `machines/${selectedMachine}`;
+      let data = await fetchJsonSafe(`${FIREBASE_BASE_URL}/${path}.json`);
+
+      if (!data) {
+        data = await fetchJsonSafe(`${FIREBASE_BASE_URL}/${selectedMachine}.json`);
+        path = selectedMachine;
+      }
+
+      // Very old single-machine root fallback, only for WM-001.
+      if (!data && selectedMachine === "WM-001") {
+        const rootData = await fetchJsonSafe(`${FIREBASE_BASE_URL}/.json`);
+        if (rootData && rootData.logs) {
+          data = rootData;
+          path = "";
+        }
+      }
+
+      if (fleetHomeActive || selectedMachine !== currentTrackedMachine || sequence < appliedSequence) return false;
+      appliedSequence = sequence;
+      window.paintFirebase?.("CONNECTED", "Machine data read succeeded.");
+      if (data) {
+        activeFirebaseMachinePath = path;
+        setupInstantWebSocketListener();
+      }
+      if (!data) {
+        cachedHistoryList = [];
+        cachedArchiveList = [];
+        if (!liveStreamConnected) updateLiveMetricsStrip("Offline");
+        renderEmptyUI();
+        periodRuntimeReady = true; periodRuntimeStale = false; renderPeriodRuntime();
+        if (liveStreamConnected) paintStreamStatus();
+        return true;
+      }
+
+      const liveStatus = statusFromData(data);
+      let mappedLogsList = [];
+
+      if (data.logs) {
+        Object.keys(data.logs).forEach((key, idx) => {
+          const logItem = data.logs[key] || {};
+
+          const duration = Number(
+            logItem.duration_seconds ??
+            logItem.duration ??
+            logItem.runtime ??
+            logItem.runSeconds ??
+            0
+          );
+
+          if (!duration || duration <= 0) return;
+
+          const endTs = Number(
+            logItem.endTimestamp ||
+            logItem.timestamp ||
+            logItem.endEpochMs ||
+            Date.now()
+          );
+
+          const startTs = Number(
+            logItem.startTimestamp ||
+            logItem.startEpochMs ||
+            (endTs - duration * 1000)
+          );
+
+          const machine = (logItem.machineId || selectedMachine).toString().toUpperCase();
+
+          // In machine-wise nodes, all logs belong to the selected node.
+          mappedLogsList.push({
+            ...logItem,
+            firebaseKey: key,
+            machineId: machine,
+            cycle_count: logItem.cycle_count || logItem.torchCount || (idx + 1),
+            duration,
+            duration_seconds: duration,
+            startTimestamp: startTs,
+            endTimestamp: endTs,
+            timestamp: endTs
+          });
+        });
+
+        mappedLogsList.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+      }
+
+      cachedHistoryList = mappedLogsList;
+      cachedArchiveList = data.weeklyArchives ? Object.values(data.weeklyArchives) : [];
+      periodRuntimeReady = true; periodRuntimeStale = false; renderPeriodRuntime();
+
+      if (!liveStreamConnected && statusRevisionAtStart === liveStreamRevision) updateLiveMetricsStrip(liveStatus);
+      else if (liveStreamConnected) paintStreamStatus();
+
+      if (currentDashboardViewMode === "live") {
+        executeInstantFilter();
+      } else {
+        renderArchivedViewUI();
+      }
+      return true;
+    }
+
+    function updateLiveMetricsStrip(status) {
+      status = status || "IDLE";
+      const statusText = String(status).toLowerCase();
+      const isRun = (statusText === "running");
+      const dot = document.getElementById('kpi-badge-dot');
+      const text = document.getElementById('kpi-status');
+      const iconBox = document.getElementById('kpi-status-icon-box');
+
+      document.getElementById('kpi-id').innerText = currentTrackedMachine || "N/A";
+      document.getElementById('insight-node').innerText = currentTrackedMachine || "None";
+      
+      text.innerText = isRun ? "RUNNING" : (statusText === "offline" ? "OFFLINE" : "IDLE");
+
+      if (isRun) {
+        dot.className = "w-2.5 h-2.5 bg-emerald-500 rounded-full animate-ping";
+        text.className = "text-xl font-bold uppercase text-emerald-600 tracking-wide";
+        iconBox.className = "p-3 bg-emerald-50 rounded-lg text-emerald-600";
+      } else if (statusText === "offline") {
+        dot.className = "w-2.5 h-2.5 bg-rose-500 rounded-full";
+        text.className = "text-xl font-bold uppercase text-rose-500 tracking-wide";
+        iconBox.className = "p-3 bg-rose-50 rounded-lg text-rose-500";
+      } else {
+        dot.className = "w-2.5 h-2.5 bg-amber-500 rounded-full";
+        text.className = "text-xl font-bold uppercase text-amber-500 tracking-wide";
+        iconBox.className = "p-3 bg-amber-50 rounded-lg text-amber-500";
+      }
+    }
+
+    function renderRuntimeDate() {
+      const label = document.getElementById("kpi-runtime-date");
+      const date = document.getElementById("date-filter").value;
+      label.hidden = currentDashboardViewMode !== "live" || !date;
+      label.textContent = date ? date.split("-").reverse().join("-") : "";
+    }
+
+    function executeInstantFilter() {
+      renderRuntimeDate();
+      if (!currentTrackedMachine || currentDashboardViewMode !== "live") return;
+
+      const customHours = document.getElementById('custom-hours-input').value;
+      const customDate = document.getElementById('date-filter').value;
+      const now = Date.now();
+
+      let filteredList = cachedHistoryList.filter(item => {
+        if (customHours && customHours > 0) {
+          const cutOffMs = customHours * 60 * 60 * 1000;
+          if (now - item.timestamp > cutOffMs) return false;
+        }
+        if (customDate) {
+          const itemDate = productionDate(item.timestamp);
+          if (itemDate !== customDate) return false;
+        }
+        return true;
+      });
+
+      renderUI(filteredList);
+    }
+
+    function renderEmptyUI() {
+      periodRuntimeReady = false; periodRuntimeStale = false; renderPeriodRuntime();
+      updateLiveMetricsStrip("Offline");
+      document.getElementById('table-body').innerHTML = `<tr><td colspan="5" class="text-center py-12 text-slate-400 font-medium">No tracked assets locked. Insert identification tag.</td></tr>`;
+      document.getElementById('archive-table-body').innerHTML = `<tr><td colspan="5" class="text-center py-12 text-slate-400">No consolidated weekly archives found on cloud node tree path.</td></tr>`;
+      document.getElementById('summary-total-seconds').innerText = "0 Seconds (0s)";
+      document.getElementById('kpi-total-time').innerText = "0s";
+      document.getElementById('insight-cycles').innerText = "0";
+      document.getElementById('insight-time').innerText = "0s";
+      lineChart.data.labels = []; lineChart.data.datasets[0].data = []; lineChart.update();
+      barChart.data.labels = []; barChart.data.datasets[0].data = []; barChart.update();
+      previousHistoryLength = 0;
+    }
+
+    function renderUI(historyList) {
+      const tbody = document.getElementById('table-body');
+      let tableHTML = ''; let chartLabels = []; let chartData = []; let calculatedCumulativeSeconds = 0;
+
+      if (historyList.length === 0) {
+        tableHTML = `<tr><td colspan="5" class="text-center py-12 text-slate-400 font-medium">No records match the current filter matrix.</td></tr>`;
+        previousHistoryLength = 0;
+      } else {
+        historyList.forEach((item, index) => {
+          const cycleNum = item.cycle_count || (index + 1);
+          const duration = Number(item.duration_seconds || item.duration || 0);
+          calculatedCumulativeSeconds += duration;
+          const windowIntervalText = buildTimeIntervalString(item.endTimestamp || item.timestamp, duration, item.startTimestamp);
+
+          tableHTML += `<tr id="cycle-row-${index}" class="hover:bg-slate-50 transition">
+            <td class="px-6 py-3.5 font-bold text-slate-900">${item.machineId || currentTrackedMachine}</td>
+            <td class="px-6 py-3.5 font-semibold text-slate-500">Cycle #${cycleNum}</td>
+            <td class="px-6 py-3.5 text-brand-600 font-semibold mono">${windowIntervalText}</td>
+            <td class="px-6 py-3.5 font-semibold text-slate-800 mono">${convertSecondsToHumanTime(duration)} <span class="text-xs text-slate-400 font-normal">(${duration}s)</span></td>
+            <td class="px-6 py-3.5 text-right"><button class="text-slate-300 hover:text-rose-500 transition text-lg" onclick="deleteSingleCycle('${item.firebaseKey}')"><i class="ti ti-trash"></i></button></td>
+          </tr>`;
+          chartLabels.push(`Cycle ${cycleNum}`); chartData.push(duration);
+        });
+      }
+      tbody.innerHTML = tableHTML;
+      document.getElementById('summary-total-seconds').innerText = `${convertSecondsToHumanTime(calculatedCumulativeSeconds)} (${calculatedCumulativeSeconds}s)`;
+      document.getElementById('kpi-total-time').innerText = convertSecondsToHumanTime(calculatedCumulativeSeconds);
+      document.getElementById('insight-cycles').innerText = historyList.length;
+      document.getElementById('insight-time').innerText = calculatedCumulativeSeconds + "s";
+
+      lineChart.data.labels = chartLabels; lineChart.data.datasets[0].data = chartData; lineChart.update();
+      barChart.data.labels = chartLabels; barChart.data.datasets[0].data = chartData; barChart.update();
+
+      if (historyList.length > previousHistoryLength && previousHistoryLength !== 0) {
+        const lastRowElement = document.getElementById(`cycle-row-${historyList.length - 1}`);
+        if (lastRowElement) { setTimeout(() => { lastRowElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 50); }
+      }
+      previousHistoryLength = historyList.length;
+      if (!document.getElementById('productivity-page').classList.contains('hidden')) {
+        renderProductivityPage();
+      }
+    }
+
+    function renderArchivedViewUI() {
+      const tbody = document.getElementById('archive-table-body');
+      let tableHTML = ''; let totalArchivedSecondsAllTime = 0;
+      if (cachedArchiveList.length === 0) {
+        tableHTML = `<tr><td colspan="5" class="text-center py-12 text-slate-400">No consolidated weekly archives found on cloud node tree path.</td></tr>`;
+      } else {
+        cachedArchiveList.forEach(archive => {
+          totalArchivedSecondsAllTime += (archive.totalDurationSeconds || 0);
+          tableHTML += `<tr class="hover:bg-slate-50 transition">
+            <td class="px-6 py-4 font-bold text-slate-900">${archive.machineID}</td>
+            <td class="px-6 py-4 text-brand-600 font-semibold tracking-wide">${archive.dateRange}</td>
+            <td class="px-6 py-4 font-bold text-slate-500 text-center">${archive.cycleCount} Logs</td>
+            <td class="px-6 py-4 font-bold text-slate-800 mono">${archive.humanReadableTime} <span class="text-xs font-normal text-slate-400">(${archive.totalDurationSeconds}s)</span></td>
+            <td class="px-6 py-4 text-right"><span class="inline-block px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">W/K SAVED OK</span></td>
+          </tr>`;
+        });
+      }
+      tbody.innerHTML = tableHTML;
+      document.getElementById('kpi-total-time').innerText = convertSecondsToHumanTime(totalArchivedSecondsAllTime);
+      document.getElementById('insight-cycles').innerText = cachedArchiveList.length + " Weeks";
+      document.getElementById('insight-time').innerText = totalArchivedSecondsAllTime + "s";
+    }
+
+
+    function openProductivityPage() {
+      document.getElementById('dashboard-header').classList.add('hidden');
+      document.getElementById('dashboard-main').classList.add('hidden');
+      document.getElementById('productivity-page').classList.remove('hidden');
+      const dateInput = document.getElementById('productivity-date-filter');
+      dateInput.value = document.getElementById('date-filter').value || productionDate();
+      refreshDashboard();
+      setTimeout(renderProductivityPage, 100);
+    }
+
+    function closeProductivityPage() {
+      document.getElementById('productivity-page').classList.add('hidden');
+      document.getElementById('dashboard-header').classList.remove('hidden');
+      document.getElementById('dashboard-main').classList.remove('hidden');
+    }
+
+    function renderProductivityPage() {
+      const machine = currentTrackedMachine || 'WM-001';
+      const dateInput = document.getElementById('productivity-date-filter');
+      const selectedDate = dateInput.value || productionDate();
+      dateInput.value = selectedDate;
+      const list = cachedHistoryList.filter(item => productionDate(item.timestamp || item.endTimestamp) === selectedDate);
+      const totalSeconds = list.reduce((sum, item) => sum + Number(item.duration_seconds || item.duration || 0), 0);
+      const avgSeconds = list.length ? totalSeconds / list.length : 0;
+      const efficiency = dailyProductivity(totalSeconds);
+      const statusText = document.getElementById('kpi-status')?.innerText || 'IDLE';
+      const isRunning = statusText.toUpperCase() === 'RUNNING';
+
+      document.getElementById('productivity-page-subtitle').innerText = `${machine} productivity overview`;
+      document.getElementById('prod-page-machine').innerText = machine;
+      document.getElementById('prod-page-cycles').innerText = list.length;
+      document.getElementById('prod-page-runtime').innerText = `${convertSecondsToHumanTime(totalSeconds)}\n(${totalSeconds.toFixed(2)} secs)`;
+      document.getElementById('prod-page-average').innerText = convertSecondsToHumanTime(avgSeconds);
+      document.getElementById('prod-page-efficiency').innerText = `${efficiency.toFixed(2)}%`;
+      document.getElementById('prod-page-status').innerText = isRunning ? 'RUNNING' : (statusText.toUpperCase() === 'OFFLINE' ? 'OFFLINE' : 'IDLE');
+      document.getElementById('prod-page-status').className = isRunning ? 'text-3xl font-black mt-3 text-emerald-600' : 'text-3xl font-black mt-3 ' + (statusText.toUpperCase() === 'OFFLINE' ? 'text-slate-500' : 'text-amber-500');
+
+    }
+
+    function openProductivityModal() {
+      updateProductivityModal();
+      document.getElementById('productivity-modal').classList.remove('hidden');
+    }
+
+    function closeProductivityModal() {
+      document.getElementById('productivity-modal').classList.add('hidden');
+    }
+
+    function updateProductivityModal() {
+      const machine = currentTrackedMachine || 'WM-001';
+      const list = Array.isArray(cachedHistoryList) ? cachedHistoryList : [];
+      const totalSeconds = list.reduce((sum, item) => sum + Number(item.duration_seconds || item.duration || 0), 0);
+      const avgSeconds = list.length ? totalSeconds / list.length : 0;
+      const latest = list.length ? list[list.length - 1] : null;
+      const statusText = document.getElementById('kpi-status')?.innerText || 'IDLE';
+      const isRunning = statusText.toUpperCase() === 'RUNNING';
+
+      document.getElementById('productivity-modal-subtitle').innerText = `${machine} productivity summary`;
+      document.getElementById('prod-machine').innerText = machine;
+      document.getElementById('prod-cycles').innerText = list.length;
+      document.getElementById('prod-runtime').innerText = convertSecondsToHumanTime(totalSeconds);
+      document.getElementById('prod-average').innerText = convertSecondsToHumanTime(avgSeconds);
+      document.getElementById('prod-status').innerText = isRunning ? 'RUNNING' : (statusText.toUpperCase() === 'OFFLINE' ? 'OFFLINE' : 'IDLE');
+      document.getElementById('prod-status').className = isRunning ? 'text-2xl font-black uppercase text-emerald-600' : 'text-2xl font-black uppercase ' + (statusText.toUpperCase() === 'OFFLINE' ? 'text-slate-500' : 'text-amber-500');
+      document.getElementById('prod-status-dot').className = isRunning ? 'w-3 h-3 bg-emerald-500 rounded-full animate-ping' : 'w-3 h-3 rounded-full ' + (statusText.toUpperCase() === 'OFFLINE' ? 'bg-slate-500' : 'bg-amber-500');
+      document.getElementById('prod-log-count').innerText = `${list.length} Logs`;
+
+      if (latest) {
+        const latestDuration = Number(latest.duration_seconds || latest.duration || 0);
+        document.getElementById('prod-latest').innerText = convertSecondsToHumanTime(latestDuration);
+        document.getElementById('prod-latest-window').innerText = buildTimeIntervalString(latest.endTimestamp || latest.timestamp, latestDuration, latest.startTimestamp);
+      } else {
+        document.getElementById('prod-latest').innerText = '0s';
+        document.getElementById('prod-latest-window').innerText = 'No cycle recorded';
+      }
+
+      const recentRows = list.slice(-8).reverse().map((item, index) => {
+        const duration = Number(item.duration_seconds || item.duration || 0);
+        const cycle = item.cycle_count || (list.length - index);
+        return `<tr class="hover:bg-slate-50">
+          <td class="px-4 py-2 font-bold text-slate-700">Cycle #${cycle}</td>
+          <td class="px-4 py-2 text-brand-600 mono text-xs">${buildTimeIntervalString(item.endTimestamp || item.timestamp, duration, item.startTimestamp)}</td>
+          <td class="px-4 py-2 text-right font-bold mono text-slate-800">${convertSecondsToHumanTime(duration)}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('prod-recent-table').innerHTML = recentRows || `<tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">No logs available</td></tr>`;
+    }
+
+    // PDF EXPORT HOOK FUNCTIONS
+    function openExportModal() {
+      if (!currentTrackedMachine) {
+        alert("Track a valid machine node target first.");
+        return;
+      }
+      document.getElementById('modal-report-scope').value = 'selected';
+      document.getElementById('modal-target-date').value = document.getElementById('date-filter').value || productionDate();
+      toggleModalDatePicker();
+      document.getElementById('pdf-modal').classList.remove('hidden');
+    }
+
+    function closeExportModal() {
+      document.getElementById('pdf-modal').classList.add('hidden');
+    }
+
+    function toggleModalDatePicker() {
+      const scope = document.getElementById('modal-report-scope').value;
+      document.getElementById('modal-date-picker-row').classList.toggle('hidden', scope !== 'date-wise');
+    }
+async function executePDFGeneration() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const scope = document.getElementById('modal-report-scope').value;
+  const today = productionDate();
+  const targetDate = scope === 'today' ? today : scope === 'date-wise' ? document.getElementById('modal-target-date').value : document.getElementById('date-filter').value;
+  if (scope === 'date-wise' && !targetDate) { alert('Select a report date.'); return; }
+
+  // 1. Branding Header
+  doc.setFillColor(16, 42, 69);
+  doc.rect(0, 0, 210, 40, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("Helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text("Production Analytics Report", 14, 15);
+  doc.setFontSize(10);
+  doc.setFont("Helvetica", "normal");
+  doc.text(`Machine: ${currentTrackedMachine}`, 14, 23);
+  doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 30);
+
+  doc.text(`Report date: ${scope === 'weeks' ? 'Weekly archives' : targetDate || 'All dates'}`, 14, 36);
+
+  // 2. Data Logic
+  let rows = [];
+  let totalDuration = 0;
+  if (scope !== 'weeks') {
+    const hours = scope === 'selected' ? Number(document.getElementById('custom-hours-input').value) : 0;
+    const now = Date.now();
+    let items = cachedHistoryList.filter(x => (!targetDate || productionDate(x.timestamp) === targetDate) && (!(hours > 0) || now - x.timestamp <= hours * 3600000));
+    items.forEach((x, i) => {
+        rows.push([`Cycle ${x.cycle_count || i + 1}`, buildTimeIntervalString(x.endTimestamp || x.timestamp, x.duration_seconds || x.duration, x.startTimestamp), `${Number(x.duration_seconds || x.duration || 0).toFixed(3)}s`]);
+        totalDuration += Number(x.duration_seconds || x.duration || 0);
+    });
+  } else {
+    cachedArchiveList.forEach((x, i) => rows.push([`Week ${i + 1}`, x.dateRange, x.humanReadableTime]));
+  }
+
+  // 3. Table Header
+  let y = 50;
+  doc.setFillColor(16, 42, 69);
+  doc.rect(14, y - 8, 180, 10, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("Helvetica", "bold");
+  doc.text("Cycle", 16, y);
+  doc.text("Time Window", 70, y);
+  doc.text("Duration", 160, y);
+  
+  // 4. Table Rows
+  y += 10;
+  doc.setTextColor(80, 80, 80);
+  doc.setFont("Helvetica", "normal");
+  if (!rows.length) { doc.text("No records for selected report scope.", 16, y); y += 10; }
+  rows.forEach((row, i) => {
+    if (y > 275) {
+      doc.addPage(); y = 20;
+      doc.setFillColor(16, 42, 69); doc.rect(14, y - 8, 180, 10, 'F');
+      doc.setTextColor(255,255,255); doc.setFont("Helvetica", "bold");
+      doc.text("Cycle",16,y); doc.text("Time Window",70,y); doc.text("Duration",160,y);
+      y += 10; doc.setTextColor(80,80,80); doc.setFont("Helvetica","normal");
+    }
+    if (i % 2 === 0) { doc.setFillColor(248, 248, 252); doc.rect(14, y - 6, 180, 8, 'F'); }
+    doc.text(row[0], 16, y);
+    doc.text(row[1], 70, y);
+    doc.text(row[2], 160, y);
+    y += 10;
+  });
+
+  // 5. Summary Box (Only if viewing shift logs)
+  if (scope !== 'weeks') {
+    y += 10;
+    if (y + 42 > 285) { doc.addPage(); y = 20; }
+    doc.setFillColor(240, 244, 250);
+    doc.rect(14, y, 180, 30, 'F');
+    doc.setDrawColor(16, 42, 69);
+    doc.rect(14, y, 180, 30); // Box border
+    
+    doc.setTextColor(16, 42, 69);
+    doc.setFont("Helvetica", "bold");
+    // REPORT SUMMARY BOX
+
+const productivityPercent =
+targetDate ? dailyProductivity(totalDuration).toFixed(2) : "N/A";
+
+doc.setFillColor(245, 248, 252);
+doc.rect(14, y, 180, 42, 'F');
+
+doc.setDrawColor(180, 190, 200);
+doc.rect(14, y, 180, 42);
+
+doc.setFontSize(10);
+doc.setTextColor(100, 110, 130);
+doc.text("REPORT SUMMARY", 18, y + 8);
+
+doc.setFontSize(16);
+doc.setTextColor(20, 40, 80);
+doc.text(
+  `TOTAL RUNTIME: ${convertSecondsToHumanTime(totalDuration)} (${totalDuration.toFixed(3)}s)`,
+  18,
+  y + 18
+);
+
+doc.setFontSize(11);
+doc.setTextColor(50, 60, 80);
+doc.text(`Cycles: ${rows.length}`, 18, y + 28);
+
+doc.text(
+  `Productivity: ${productivityPercent === "N/A" ? "N/A (select one date)" : productivityPercent + "%"}`,
+  18,
+  y + 36
+);
+
+y += 50;
+    doc.setFontSize(10);
+    
+  }
+
+  doc.save(`Report_${currentTrackedMachine}_${targetDate || scope}.pdf`);
+  closeExportModal();
+}
+    setInterval(refreshDashboard, 1000);
+    setInterval(() => { if (liveStreamConnected) paintStreamStatus(); }, 500);
+  </script>
+
+<script>
+(() => {
+const host=document.getElementById('fleet-home'), root=host.attachShadow({mode:'open'});
+root.innerHTML="<style>\n*{box-sizing:border-box}:host{margin:0;background:#080f1b;color:#e8f1fb;font:14px 'Segoe UI',Arial,sans-serif}header{height:76px;display:flex;align-items:center;gap:15px;padding:0 30px;background:#111e2e;border-bottom:1px solid #293b50}.logo{background:linear-gradient(135deg,#0a9fe8,#1556c1);border-radius:10px;padding:12px 17px;font-size:25px}.brand{font-size:22px;letter-spacing:2px;font-weight:800}small{color:#8ba1b9;font-size:11px}.sub{letter-spacing:1.5px;font-size:10px;color:#8ba1b9}.space{flex:1}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid #53b9f6;outline-offset:3px}.btn,input{background:#192b40;color:#c7d9eb;border:1px solid #30445c;border-radius:7px;padding:10px 14px;color-scheme:dark}main{padding:18px 30px;max-width:1920px;margin:auto}.heading,.section{display:flex;align-items:center;gap:12px;margin-bottom:12px}h1{font-size:27px;margin:4px 0;letter-spacing:-.7px}.eyebrow,.label{font-size:10px;letter-spacing:1px;color:#91a6bd;text-transform:uppercase;font-weight:650}.eyebrow{color:#53b9f6}.summary{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:17px}.stat,.card{background:linear-gradient(145deg,#192b40,#101c2c 75%);border:1px solid #293b50;border-radius:10px;padding:13px}.value{font-size:27px;font-weight:750;margin:5px 0;letter-spacing:-1px}.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.card{position:relative;text-align:left;color:inherit;min-width:0;overflow:hidden;transition:.2s}.card:hover,.card.selected{border-color:#53b9f6;box-shadow:0 0 18px #0099ff25}.card:before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,var(--c),transparent)}.cardhead,.performance,.foot{display:flex;align-items:center;justify-content:space-between;gap:6px}.id{font-size:17px;font-weight:750}.status{color:var(--c);font-size:11px;font-weight:700}.visual{height:clamp(65px,11vh,115px);background:radial-gradient(ellipse at 50% 70%,#24415c70,transparent 70%)}.visual svg{width:100%;height:100%}.performance{border-top:1px solid #293b50;padding-top:8px}.gauge{position:relative;width:65px;height:65px;flex-shrink:0}.gauge svg{width:100%;height:100%;transform:rotate(-90deg)}.percent{position:absolute;inset:0;display:grid;place-items:center;font-weight:750;font-size:16px;color:var(--c)}.runtime{text-align:right;font-size:23px;font-weight:750;white-space:nowrap}.foot{border-top:1px solid #293b50;padding-top:7px;margin-top:8px;font-size:11px;color:#91a6bd}.offline .visual{opacity:.35}.spark{transform-origin:105px 77px;animation:spark .65s infinite ease-out}.arc{animation:arc .2s infinite alternate}@keyframes spark{from{opacity:1;transform:scale(.25)}to{opacity:0;transform:scale(1.3)}}@keyframes arc{from{opacity:.5}to{opacity:1}}footer{display:flex;justify-content:space-between;padding:10px 30px;color:#8196af;font-size:11px;border-top:1px solid #293b50}#selection{color:#a8c5df;margin-top:10px;font-size:12px}#selection:empty{display:none}@media(max-width:900px){.grid,.summary{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:12px}header{padding:12px}.brand{font-size:16px}.runtime{font-size:19px}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}\n\n:host{display:block;height:100dvh;overflow:auto} :host([hidden]){display:none} .card{width:100%} .summary,.grid{width:100%} @media(min-width:901px){main{padding-top:12px}.visual{height:clamp(55px,10vh,110px)}}\n.bottom-notes{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#91a6bd;font-size:12px;line-height:1.35;padding-top:8px}.bottom-notes #selection{margin:0;min-width:0}.bottom-notes span{text-align:right;flex-shrink:0}header #date{min-width:145px}\n@media(min-width:901px){:host{display:flex;flex-direction:column;height:100dvh;overflow:hidden}header{height:clamp(48px,8vh,76px);flex-shrink:0}main{width:100%;flex:1;min-height:0;display:flex;flex-direction:column;padding:clamp(8px,1.5vh,18px) 30px;margin:0 auto}.summary{flex-shrink:0;margin-bottom:clamp(6px,1.5vh,17px)}.stat{padding:clamp(6px,1.4vh,13px)}.value{font-size:clamp(19px,3.4vh,27px);margin:3px 0}.section{flex-shrink:0;margin-bottom:clamp(5px,1.2vh,12px)}.grid{flex:1;min-height:0;grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(6px,1.4vh,12px)}.card{display:flex;flex-direction:column;min-height:0;padding:clamp(7px,1.5vh,13px)}.cardhead,.performance{flex-shrink:0}.visual{flex:1;height:auto;min-height:0}.gauge{width:clamp(38px,8vh,65px);height:clamp(38px,8vh,65px)}.percent{font-size:clamp(11px,1.9vh,16px)}.runtime{font-size:clamp(16px,2.8vh,23px)}.bottom-notes{flex-shrink:0;font-size:clamp(10px,1.5vh,12px)}}\n@media(max-width:900px){.bottom-notes{flex-wrap:wrap}.bottom-notes span{text-align:left}header{gap:8px}header #date{min-width:0;width:135px;padding:8px}.logo{padding:8px}.sub{font-size:8px}}\n.fleet-period{position:relative;display:flex;gap:6px;align-items:center}.fleet-period [hidden]{display:none!important}.fleet-popup{position:absolute;right:0;top:calc(100% + 5px);z-index:30;background:#142338;border:1px solid #41536a;border-radius:8px;padding:8px;width:230px;box-shadow:0 8px 24px #0008;max-height:65vh;overflow:auto}.fleet-popup button{color:#e8f1fb;background:#1c3046;border:0;border-radius:4px;padding:8px}.fleet-popup button:disabled{opacity:.4;cursor:default}.fleet-popup button[aria-pressed=true]{background:#1979c5}.fleet-mode-row{display:flex;gap:4px;margin:3px 0}.fleet-mode-row button:first-child{flex:1;text-align:left}.fleet-months{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.fleet-weeks{display:grid;gap:4px;margin-top:4px}.fleet-popup#fleet-calendar{width:220px;border-radius:4px;color:#dbeafe}.fleet-calendar-year{font-size:12px;font-weight:700;text-align:center;margin-bottom:8px}.fleet-popup .fleet-months button{font-size:12px;padding:8px 0}.fleet-popup .fleet-weeks button{font-size:12px;text-align:left;background:transparent;padding:8px;white-space:nowrap}.fleet-popup .fleet-weeks button:hover{background:#1c3046}.fleet-popup .fleet-current{font-size:12px;font-weight:700;text-decoration:underline;background:transparent;padding:8px 0 0}.fleet-period .btn{white-space:nowrap}.fleet-range{font-size:14px;color:#c7d9eb;text-align:center;white-space:nowrap;min-height:40px}@media(max-width:600px){header{height:auto;flex-wrap:wrap}.fleet-period{margin-left:auto}.fleet-period .btn{padding:8px}.fleet-range{font-size:12px;min-height:0}}</style><header><div class=\"logo\">\u03df</div><div><div class=\"brand\">BLUESTREAM</div><div class=\"sub\">SMART WELDING INTELLIGENCE</div></div><div class=\"space\"></div><div class=\"fleet-period\" id=\"fleet-period\"><button class=\"btn\" id=\"fleet-mode\" aria-expanded=\"false\" aria-controls=\"fleet-menu\">Daily \u25be</button><input type=\"date\" id=\"date\" aria-label=\"Production date\"><button type=\"button\" id=\"fleet-range\" class=\"btn fleet-range\" aria-label=\"Choose displayed period\" hidden></button><div class=\"fleet-popup\" id=\"fleet-menu\" hidden></div><div class=\"fleet-popup\" id=\"fleet-calendar\" hidden></div></div><button class=\"btn\" id=\"full\" title=\"Full screen\" aria-label=\"Full screen\">\u26f6</button></header><main><div class=\"summary\" id=\"summary\"></div><div class=\"section\"><b>Machine Fleet</b><small>10 stations</small><div class=\"space\"></div><small style=\"color:#34d5a1\">\u25cf Running</small><small style=\"color:#f2b94f\">\u25cf Idle</small><small>\u25cf Offline</small></div><div class=\"grid\" id=\"grid\"></div><div class=\"bottom-notes\"><div id=\"selection\" role=\"status\" aria-live=\"polite\">Loading machine readings\u2026</div><span id=\"fleet-basis\">24-hour daily basis \u00b7 Recorded welding time</span></div></main>";
+const $=id=>root.getElementById(id), ids=Array.from({length:10},(_,i)=>'WM-'+String(i+1).padStart(3,'0'));
+const colors={RUNNING:'#34d5a1',IDLE:'#f2b94f',OFFLINE:'#8191a6'};
+const DAILY_CAPACITY=DAILY_CAPACITY_SECONDS; let records=ids.map(()=>({data:null,error:false,loading:true})), busy=false, generation=0;
+$('date').value=productionDate(); $('date').max=productionDate();
+
+let fleetMode='day', fleetAnchor=null;
+function fleetBounds(mode,anchor,now=Date.now()) {
+ const date=anchor||productionDate(now), [y,m,d]=date.split('-').map(Number), offset=330*60000;
+ if(mode==='day')return {start:Date.UTC(y,m-1,d)-offset,end:Date.UTC(y,m-1,d+1)-offset};
+ const monday=d-(new Date(Date.UTC(y,m-1,d)).getUTCDay()+6)%7;
+ return {start:Date.UTC(y,m-1,mode==='month'?1:monday)-offset,end:(mode==='month'?Date.UTC(y,m,1):Date.UTC(y,m-1,monday+7))-offset};
+}
+function fleetPercent(seconds,capacity,machines=1){return Math.max(0,Math.min(100,seconds/(capacity*machines)*100));}
+const fleetLabel=t=>new Date(t).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric'});
+function closeFleetMenus(){ $('fleet-menu').hidden=true;$('fleet-calendar').hidden=true;$('fleet-mode').setAttribute('aria-expanded','false'); }
+function selectFleetMode(mode){fleetMode=mode;fleetAnchor=null;closeFleetMenus();render();}
+function fleetButton(label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b;}
+function openFleetCalendar(mode){const previousAnchor=fleetMode===mode?fleetAnchor:null;selectFleetMode(mode);fleetAnchor=previousAnchor;render();if(mode==='day'){$('date').focus();try{$('date').showPicker();}catch(e){}return;}
+ const panel=$('fleet-calendar'),today=productionDate(),year=Number(today.slice(0,4));panel.replaceChildren();panel.hidden=false;$('fleet-mode').setAttribute('aria-expanded','true');
+ const heading=document.createElement('div');heading.textContent=year;heading.className='fleet-calendar-year';panel.append(heading);
+ const months=document.createElement('div');months.className='fleet-months';panel.append(months);const weeks=document.createElement('div');weeks.className='fleet-weeks';panel.append(weeks);
+ function chooseMonth(key){for(const b of months.children)b.setAttribute('aria-pressed',String(b.dataset.month===key));if(mode==='month'){fleetAnchor=key===today.slice(0,7)?null:key+'-01';closeFleetMenus();render();return;}weeks.replaceChildren();periodWeekChoices(key,today).forEach((w,i)=>{const b=fleetButton('Week '+(i+1)+' · '+w.start.toLocaleDateString('en-IN',{timeZone:'UTC',day:'numeric',month:'short'})+' – '+w.end.toLocaleDateString('en-IN',{timeZone:'UTC',day:'numeric',month:'short'}),()=>{fleetAnchor=fleetBounds('week',w.anchor).start===fleetBounds('week',null).start?null:w.anchor;closeFleetMenus();render();});weeks.append(b);});}
+ for(let i=1;i<=12;i++){const key=year+'-'+String(i).padStart(2,'0');const b=fleetButton(new Date(Date.UTC(year,i-1,1)).toLocaleDateString('en-IN',{month:'short',timeZone:'UTC'}),()=>chooseMonth(key));b.dataset.month=key;b.disabled=key>today.slice(0,7);b.setAttribute('aria-pressed',String(key===(fleetAnchor||today).slice(0,7)));months.append(b);}if(mode==='week')chooseMonth((fleetAnchor||today).slice(0,7));const current=fleetButton('Current Period',()=>selectFleetMode(mode));current.className='fleet-current';panel.append(current);
+}
+$('fleet-range').onclick=()=>{if(!$('fleet-calendar').hidden)closeFleetMenus();else openFleetCalendar(fleetMode);};
+$('fleet-mode').onclick=()=>{if(!$('fleet-menu').hidden||!$('fleet-calendar').hidden){closeFleetMenus();return;}const menu=$('fleet-menu');menu.replaceChildren();for(const [mode,label] of [['day','Daily'],['week','Weekly'],['month','Monthly']]){const row=document.createElement('div');row.className='fleet-mode-row';row.append(fleetButton(label,()=>selectFleetMode(mode)));const icon=fleetButton('▦',()=>openFleetCalendar(mode));icon.setAttribute('aria-label','Choose '+label.toLowerCase()+' period');row.append(icon);menu.append(row);}menu.hidden=false;$('fleet-mode').setAttribute('aria-expanded','true');};
+root.addEventListener('click',e=>{if(!$('fleet-period').contains(e.target))closeFleetMenus();});document.addEventListener('click',e=>{if(!e.composedPath().includes(host))closeFleetMenus();});root.addEventListener('keydown',e=>{if(e.key==='Escape'){closeFleetMenus();$('fleet-mode').focus();}});
+
+const fmt=t=>{const n=Math.max(0,Math.round(t));return n>=3600?Math.floor(n/3600)+'h '+Math.floor(n%3600/60)+'m':n>=60?Math.floor(n/60)+'m '+n%60+'s':(t.toFixed(3).replace(/\.?0+$/, '')||'0')+'s'};
+function torch(s,i){return `<svg viewBox="0 0 210 105"><defs><linearGradient id="m${i}" x2="1" y2="1"><stop stop-color="#a5b8c9"/><stop offset=".5" stop-color="#526b82"/><stop offset="1" stop-color="#26394c"/></linearGradient><radialGradient id="g${i}"><stop stop-color="white"/><stop offset=".2" stop-color="#8aeaff"/><stop offset="1" stop-color="#20a9ff" stop-opacity="0"/></radialGradient></defs><ellipse cx="105" cy="91" rx="78" ry="8" fill="#050b14"/><path d="M40 75H146L173 87H67Z" fill="url(#m${i})" stroke="#68849d"/><path d="M67 87H173V92H67Z M40 75L67 87V92L40 80Z" fill="#344e65"/><path d="M62 76L106 81L148 76" stroke="#a9c2d5" fill="none"/><path d="M165 3Q165 18 145 26" fill="none" stroke="#344c63" stroke-width="8" stroke-linecap="round"/><g transform="rotate(36 130 40)"><rect x="117" y="5" width="25" height="44" rx="6" fill="#223d56" stroke="#6c8ca8"/><rect x="120" y="11" width="19" height="25" rx="3" fill="#345d7b"/><path d="M120 43H139L136 56H123Z" fill="url(#m${i})"/><rect x="125" y="55" width="9" height="14" rx="2" fill="#b58957"/><path d="M129.5 69V77" stroke="#b9d3e5"/></g>${s==='RUNNING'?`<circle class="arc" cx="105" cy="77" r="29" fill="url(#g${i})"/><path class="arc" d="M110 68L102 73L108 75L105 80" fill="none" stroke="#e5fbff" stroke-width="2.4"/>${[[70,45],[81,29],[119,35],[151,52],[161,73],[57,70],[130,92],[80,91],[145,22],[55,39]].map(([x,y],j)=>`<path class="spark" style="animation-delay:${j*.061}s" d="M${105+(x-105)*.5} ${77+(y-77)*.5}L${x} ${y}" stroke="${j%3?'#ffbd62':'#e6faff'}" stroke-width="1.5" stroke-linecap="round"/>`).join('')}`:''}</svg>`}
+function summarize(record, bounds, now=Date.now()) {
+ if(record.loading || (record.error && !record.data))return {s:'OFFLINE',t:null};
+ const d=record.data;if(!d)return {s:'OFFLINE',t:0};
+ const s=record.error?'OFFLINE':statusFromData(d,now);
+ let t=0;for(const log of Object.values(d.logs||{})){if(!log)continue;const duration=Number(log.duration_seconds??log.duration??log.runtime??log.runSeconds??0);const end=Number(log.endTimestamp||log.timestamp||log.endEpochMs||0);if(Number.isFinite(duration)&&duration>0&&end>=bounds.start&&end<bounds.end&&end<=now)t+=duration;}
+ return {s,t};
+}
+async function read(path){const response=await fetch(`${FIREBASE_BASE_URL}/${path}.json`,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('Firebase HTTP '+response.status);return response.json();}
+async function readMachine(id){try{let data=await read('machines/'+id);if(!data)data=await read(id);if(!data&&id==='WM-001'){const r=await read('');if(r?.logs)data=r;}return {data,error:false,loading:false};}catch(e){return {data:null,error:true,loading:false};}}
+function render(){const bounds=fleetBounds(fleetMode,fleetMode==='day'?$('date').value:fleetAnchor),capacity=(bounds.end-bounds.start)/1000; $('date').hidden=fleetMode!=='day'; $('fleet-range').hidden=fleetMode==='day'; $('fleet-range').textContent=fleetLabel(bounds.start)+' – '+fleetLabel(bounds.end-1); $('fleet-mode').textContent=({day:'Daily',week:'Weekly',month:'Monthly'})[fleetMode]+' ▾'; $('fleet-basis').textContent=(capacity/3600)+'-hour '+({day:'daily',week:'weekly',month:'monthly'})[fleetMode]+' basis · Recorded welding time'; const d=records.map(r=>summarize(r,bounds)), total=d.reduce((a,m)=>a+(m.t??0),0), running=d.filter(m=>m.s==='RUNNING').length,idle=d.filter(m=>m.s==='IDLE').length,offline=d.filter(m=>m.s==='OFFLINE').length,pending=records.filter(r=>r.loading).length, errors=records.filter(r=>r.error).length, pad=n=>String(n).padStart(2,'0');
+ $('summary').innerHTML=[['Connected Machines',pad(running+idle)+' / 10','Connected stations','#7cc8ff'],['Active welding',pad(running),'Machines running','#34d5a1'],['Idle / offline',pad(idle)+' / '+pad(offline),'Machine availability','#f2b94f'],['Total welding runtime',fmt(total),'Combined machine hours','#e8f1fb'],['Productivity',fleetPercent(total,capacity,10).toFixed(2)+'%','Across 10 stations','#53b9f6']].map(([l,v,s,c])=>`<div class="stat"><div class="label">${l}</div><div class="value" style="color:${c}">${v}</div><small>${s}</small></div>`).join('');
+ const grid=$('grid');if(!grid.children.length){grid.innerHTML=ids.map((id,i)=>`<button type="button" class="card" data-i="${i}" aria-label="Open ${id} details"><div class="cardhead"><span class="id">${id}</span><span class="status"></span></div><div class="visual"></div><div class="performance"><div class="gauge"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="33" fill="none" stroke="#293d52" stroke-width="5"/><circle class="progress" cx="40" cy="40" r="33" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg><div class="percent"></div></div><div><div class="label" style="text-align:right">Welding time</div><div class="runtime"></div></div></div></button>`).join('');grid.querySelectorAll('button').forEach(b=>b.onclick=()=>openFleetMachine(ids[Number(b.dataset.i)]));}
+ d.forEach((m,i)=>{const b=grid.children[i],p=m.t===null?null:fleetPercent(m.t,capacity);b.style.setProperty('--c',colors[m.s]);b.style.color='#e8f1fb';if(b.dataset.status!==m.s){b.dataset.status=m.s;b.className='card '+m.s.toLowerCase();b.querySelector('.visual').innerHTML=torch(m.s,i);}b.querySelector('.status').textContent='● '+m.s;b.querySelector('.percent').textContent=p===null?'—':p.toFixed(2)+'%';b.querySelector('.runtime').textContent=m.t===null?'—':fmt(m.t);const ring=b.querySelector('.progress');ring.setAttribute('stroke',colors[m.s]);ring.setAttribute('stroke-dasharray',`${Math.min(100,p??0)/100*207.35} 207.35`);});
+ $('selection').textContent=errors?`Firebase read failed for ${errors} machine(s). Offline labels are unverified; last retrieved records retained where available.`:pending?`Loading ${pending} machine(s). Offline labels are provisional.`:'Live status · Runtime includes completed cycles for selected period.';
+}
+let fleetRequest=null;
+async function refreshFleet(force=false){
+ if(!fleetHomeActive&&!force)return false;
+ if(fleetRequest)return fleetRequest;
+ const token=generation;
+ fleetRequest=(async()=>{const next=await Promise.all(ids.map(readMachine));
+ if(token===generation){records=next.map((r,i)=>r.error?{...r,data:records[i].data}:r);render();}
+ return token===generation && next.every(r=>!r.error);
+ })().finally(()=>{fleetRequest=null;});
+ return fleetRequest;
+}
+window.syncFleet=()=>refreshFleet(true);
+window.openFleetMachine=function(id){if(!ids.includes(id))return;closeFleetMenus();resetPeriodSelection();fleetHomeActive=false;generation++;detailRequest=null;host.hidden=true;document.getElementById('dashboard-header').hidden=false;document.getElementById('dashboard-main').hidden=false;cachedHistoryList=[];cachedArchiveList=[];renderEmptyUI();document.getElementById('date-filter').value=$('date').value;document.getElementById('custom-hours-input').value='';document.getElementById('machine-id-input').value=id;switchView('live');addMachine();requestAnimationFrame(()=>{lineChart.resize();barChart.resize();});};
+window.showFleetHome=function(){fleetHomeActive=true;generation++;detailRequest=null;appliedSequence=++refreshSequence;if(eventSourceInstance)eventSourceInstance.close();eventSourceInstance=null;streamPath=null;liveStreamConnected=false;liveStreamState=null;document.getElementById('dashboard-header').hidden=true;document.getElementById('dashboard-main').hidden=true;host.hidden=false;render();refreshFleet();};
+$('date').onchange=()=>{if(!$('date').value)$('date').value=productionDate();render();refreshFleet();};$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){$('selection').textContent='Press F11 for browser full screen.';}};
+render();refreshFleet();setInterval(refreshFleet,2000);
+})();
+</script>
+<script>
+(() => {
+  const dot = document.getElementById('firebase-dot');
+  const label = document.getElementById('firebase-label');
+  let busy = false;
+  function paint(state, detail) {
+    const colors = {CONNECTED:'bg-emerald-400', CHECKING:'bg-amber-400', UNAVAILABLE:'bg-rose-400'};
+    dot.className = 'w-2 h-2 rounded-full ' + colors[state];
+    label.textContent = 'FIREBASE: ' + state;
+    label.parentElement.title = detail;
+  }
+  window.paintFirebase = paint;
+  async function check() {
+    if (busy || document.getElementById('dashboard-header').hidden) return;
+    busy = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const path = 'machines/' + encodeURIComponent(currentTrackedMachine) + '/lastUpdated.json';
+      const response = await fetch(FIREBASE_BASE_URL + '/' + path, {cache:'no-store', signal:controller.signal});
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      await response.json();
+      paint('CONNECTED', 'Firebase read succeeded; this does not confirm machine connectivity.');
+    } catch (error) {
+      paint('UNAVAILABLE', 'Firebase read failed: ' + error.message);
+    } finally { clearTimeout(timer); busy = false; }
+  }
+  new MutationObserver(() => { if (!document.getElementById('dashboard-header').hidden) { paint('CHECKING', 'Checking Firebase read access'); check(); } }).observe(document.getElementById('dashboard-header'), {attributes:true, attributeFilter:['hidden']});
+  window.manualRefresh = async function() {
+    const btn=document.getElementById('manual-refresh-btn');
+    if(btn.disabled)return;
+    btn.disabled=true; btn.textContent='REFRESHING…';
+    paint('CHECKING','Refreshing machine records');
+    try {
+      const detail=await refreshDashboard();
+      const fleet=await window.syncFleet();
+      btn.textContent=detail&&fleet?'✓ REFRESHED':detail?'PARTIAL REFRESH':'REFRESH FAILED';
+      if(!detail)paint('UNAVAILABLE','Machine read failed; last retrieved records retained.');
+    } catch(error) {btn.textContent='REFRESH FAILED';}
+    finally {setTimeout(()=>{btn.innerHTML='<i class="ti ti-refresh"></i> REFRESH NOW';btn.disabled=false;},2000);}
+  };
+  setInterval(check, 5000);
+  check();
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
